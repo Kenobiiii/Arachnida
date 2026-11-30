@@ -11,12 +11,24 @@ def print_error(error_msg: str):
 def print_success(success_msg: str):
     print(f"[✅] {success_msg}")
 
+def format_size(size: int) -> str:
+    if size < 1024:
+        return f"{size} B"
+    if size < 1024**2:
+        return f"{size / 1024:.2f} KB"
+    return f"{size / 1024**2:.2f} MB" # / 1024**2:.2f transform in MegaBytes and get two decimals
+
 def show_file_info(img_path: Path):
     img_stat = img_path.stat()
     print(f"====== {img_path.name} ======")
-    print(f"Size:           {img_stat.st_size / 1024**2:.2f} MB") # / 1024**2:.2f transform in MegaBytes and get twto decimals
-    print_error("Verificar creacion archivo")
-    print(f"Created:        {datetime.fromtimestamp(img_stat.st_ctime).strftime('%d/%m/%Y %H:%M:%S')}")
+    print(f"Size:           {format_size(img_stat.st_size)}") 
+    if hasattr(img_stat, "st_birthtime"):
+        label = "Created"
+        created = img_stat.st_birthtime
+    else:
+        label = "Changed"
+        created = img_stat.st_ctime
+    print(f"{label + ':':<16}{datetime.fromtimestamp(created).strftime('%d/%m/%Y %H:%M:%S')}")
     print(f"Modified:       {datetime.fromtimestamp(img_stat.st_mtime).strftime('%d/%m/%Y %H:%M:%S')}")
     print(f"Accessed:       {datetime.fromtimestamp(img_stat.st_atime).strftime('%d/%m/%Y %H:%M:%S')}")
 
