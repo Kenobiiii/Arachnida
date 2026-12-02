@@ -13,9 +13,9 @@ def print_success(success_msg: str):
 
 def show_metadata(img_path: Path):
     with Image.open(img_path) as img:
-        print(f"Format: {img.format}")
-        print(f"Size:   {img.width}x{img.height}")
-        print(f"Mode:   {img.mode}")
+        print(f"Format:         {img.format}")
+        print(f"Dimension:      {img.width}x{img.height}")
+        print(f"Mode:           {img.mode}")
 
         for key, value in img.info.items():
             if isinstance(value, (bytes, dict)):
