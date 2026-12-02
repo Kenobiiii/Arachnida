@@ -1,7 +1,7 @@
 import argparse
 from datetime import datetime
 from pathlib import Path
-
+from PIL import Image, ExifTags
 
 VALID_EXTENSIONS = ('.jpg', '.jpeg', '.png', '.gif', '.bmp')
 
@@ -10,6 +10,24 @@ def print_error(error_msg: str):
 
 def print_success(success_msg: str):
     print(f"[✅] {success_msg}")
+
+def show_metadata(img_path: Path):
+    with Image.open(img_path) as img:
+        print(f"Format: {img.format}")
+        print(f"Size:   {img.width}x{img.height}")
+        print(f"Mode:   {img.mode}")
+
+        for key, value in img.info.items():
+            if isinstance(value, (bytes, dict)):
+                continue
+            print(f"{key}: {value}")
+        try:
+            exif = img.getexif()
+        except Exception:
+            exif = {}
+        for tag_id, value in exif.items():
+            print(f"{ExifTags.TAGS.get(tag_id, tag_id)}: {value}")
+
 
 def format_size(size: int) -> str:
     if size < 1024:
@@ -54,6 +72,8 @@ def main():
             continue
         print_success(f"OK: {img_path.name}")
         show_file_info(img_path)
+        show_metadata(img_path)
+
 
 if __name__ == "__main__":
     main()
