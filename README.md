@@ -3,7 +3,7 @@
 
 # Arachnida
 
-Proyecto de la piscina de ciberseguridad de 42 formado por dos programas en Python. `spider` recorre una web y descarga sus imágenes, siguiendo los enlaces hasta la profundidad que se le indique. `scorpion` lee imágenes locales y muestra los datos del archivo y sus metadatos, incluidos los EXIF.
+Dos herramientas de línea de comandos en Python para obtener información de una web y de sus imágenes. `spider` recorre una web y descarga las imágenes que encuentra. `scorpion` lee los metadatos de esas imágenes: fechas, tamaño, modelo de cámara y otros datos que no se ven a simple vista. Es un proyecto de la piscina de ciberseguridad de 42.
 
 Nota: 100/100
 
@@ -15,9 +15,91 @@ Nota: 100/100
 - `Pillow` para abrir imágenes y leer sus metadatos
 - Biblioteca estándar: `argparse`, `pathlib`, `collections.deque`, `urllib.parse`, `datetime`
 
-## Explicación
+[Ejemplo](#es-example) · [Inicio rápido](#es-start) · [Cómo funciona](#es-how) · [Conceptos nuevos](#es-concepts)
+
+<a id="es-example"></a>
+## Ejemplo
+
+`spider` recorre una web de prueba hasta el nivel 2. Salida recortada:
+
+```console
+$ python3 ex01/spider.py -r -l 2 -p ./imagenes http://127.0.0.1:8765
+[⌛] Starting spider on: http://127.0.0.1:8765 | Max depth: 2
+[❕] [Level 1/2] Crawling: http://127.0.0.1:8765/gatos/
+[✅] Found 2 valid images at this level
+[✅] Downloaded: gato.bmp -> imagenes/gato.bmp
+[❕] [Level 2/2] Crawling: http://127.0.0.1:8765/perros/
+[✅] Downloaded: perro.gif -> imagenes/perro.gif
+```
+
+`scorpion` muestra lo que guarda una foto hecha con el móvil. Salida recortada:
+
+```console
+$ python3 ex02/Scorpion.py ex02/Test_images/Phone_photo.jpg
+====== Phone_photo.jpg ======
+Size:           2.66 MB
+Modified:       02/12/2026 17:52:50
+Format:         JPEG
+Dimension:      3072x4080
+Make: Nothing
+Model: Nothing Phone (3a)
+DateTime: 2026:12:02 10:29:23
+```
+
+<a id="es-start"></a>
+## Inicio rápido
+
+Hace falta Python 3.10 o superior. Descargar el proyecto:
+
+```bash
+git clone https://github.com/Kenobiiii/Arachnida.git && cd Arachnida
+```
+
+Crear un entorno virtual e instalar las dependencias:
+
+```bash
+python3 -m venv venv && source venv/bin/activate
+```
+
+```bash
+pip install requests beautifulsoup4 pillow
+```
+
+Descargar las imágenes de una web, siguiendo sus enlaces hasta dos niveles:
+
+```bash
+python3 ex01/spider.py -r -l 2 -p ./imagenes example.com
+```
+
+Ver los metadatos de las imágenes de prueba:
+
+```bash
+python3 ex02/Scorpion.py ex02/Test_images/*
+```
+
+Opciones de `spider`:
+
+| Opción | Qué hace |
+| --- | --- |
+| `-r` | Sigue los enlaces de la página |
+| `-l N` | Profundidad máxima, solo con `-r` (5 por defecto) |
+| `-p RUTA` | Carpeta de destino, se crea si no existe (`./data/` por defecto) |
+
+Si la URL no empieza por `http://` o `https://`, se le añade `https://`. `scorpion` acepta uno o varios archivos.
+
+<a id="es-how"></a>
+## Cómo funciona
 
 ### spider
+
+```mermaid
+flowchart LR
+    A[Cola de páginas] --> B[Descargar el HTML]
+    B --> C[Buscar imágenes]
+    C --> D[Descargar las nuevas]
+    D --> E[Buscar enlaces del mismo dominio]
+    E --> A
+```
 
 `spider` recibe una URL y descarga en una carpeta (`./data/` por defecto) todas las imágenes `.jpg`, `.jpeg`, `.png`, `.gif` y `.bmp` que encuentra. Sin `-r` solo procesa la página inicial. Con `-r` sigue los enlaces de la página hasta el nivel indicado con `-l` (5 por defecto).
 
@@ -41,6 +123,7 @@ Algunas decisiones que tomé durante el desarrollo:
 2. Datos de la imagen: formato, dimensiones y modo de color.
 3. Metadatos: los campos de `img.info` (salvo los que son bytes o diccionarios) y las etiquetas EXIF con su nombre legible.
 
+<a id="es-concepts"></a>
 ### Conceptos nuevos
 
 **Peticiones HTTP y códigos de estado.** Una petición HTTP devuelve un código que indica el resultado: 200 es correcto, 403 prohibido, 404 no encontrado, 500 error del servidor. `spider` solo usa la respuesta si el código es 200. El orden de los `except` importa: `Timeout` va antes que `ConnectionError` porque `ConnectTimeout` hereda de las dos clases.
@@ -109,61 +192,12 @@ Arachnida/
     └── Test_images/     una imagen de cada formato soportado
 ```
 
-## Uso
-
-Instalar las dependencias, mejor dentro de un entorno virtual:
-
-```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install requests beautifulsoup4 pillow
-```
-
-spider:
-
-```bash
-python3 ex01/spider.py [-r] [-l N] [-p RUTA] URL
-```
-
-- `-r`: descarga recursiva siguiendo los enlaces.
-- `-l N`: profundidad máxima, solo con `-r` (5 por defecto).
-- `-p RUTA`: carpeta de destino, se crea si no existe (`./data/` por defecto).
-
-Si la URL no empieza por `http://` o `https://`, se le añade `https://`.
-
-```bash
-python3 ex01/spider.py -r -l 2 -p ./imagenes example.com
-```
-
-scorpion:
-
-```bash
-python3 ex02/Scorpion.py ex02/Test_images/*
-```
-
-Salida recortada para la foto de móvil incluida:
-
-```
-====== Phone_photo.jpg ======
-Size:           2.66 MB
-Changed:        02/12/2026 17:52:50
-Modified:       02/12/2026 17:52:50
-Accessed:       02/12/2026 17:52:50
-Format:         JPEG
-Dimension:      3072x4080
-Mode:           RGB
-...
-Make: Nothing
-Model: Nothing Phone (3a)
-DateTime: 2026:12:02 10:29:23
-```
-
 <a id="en"></a>
 [ES](#es) | **EN**
 
 # Arachnida
 
-A 42 cybersecurity piscine project made of two Python programs. `spider` crawls a website and downloads its images, following links down to a given depth. `scorpion` reads local images and prints their file information and metadata, EXIF included.
+Two command line tools in Python to get information from a website and its images. `spider` crawls a website and downloads the images it finds. `scorpion` reads the metadata of those images: dates, size, camera model and other data that cannot be seen at first glance. It is a 42 cybersecurity piscine project.
 
 Grade: 100/100
 
@@ -175,9 +209,91 @@ Grade: 100/100
 - `Pillow` to open images and read their metadata
 - Standard library: `argparse`, `pathlib`, `collections.deque`, `urllib.parse`, `datetime`
 
+[Example](#en-example) · [Quick start](#en-start) · [How it works](#en-how) · [New concepts](#en-concepts)
+
+<a id="en-example"></a>
+## Example
+
+`spider` crawls a test website down to level 2. Trimmed output:
+
+```console
+$ python3 ex01/spider.py -r -l 2 -p ./images http://127.0.0.1:8765
+[⌛] Starting spider on: http://127.0.0.1:8765 | Max depth: 2
+[❕] [Level 1/2] Crawling: http://127.0.0.1:8765/gatos/
+[✅] Found 2 valid images at this level
+[✅] Downloaded: gato.bmp -> images/gato.bmp
+[❕] [Level 2/2] Crawling: http://127.0.0.1:8765/perros/
+[✅] Downloaded: perro.gif -> images/perro.gif
+```
+
+`scorpion` shows what a phone photo stores. Trimmed output:
+
+```console
+$ python3 ex02/Scorpion.py ex02/Test_images/Phone_photo.jpg
+====== Phone_photo.jpg ======
+Size:           2.66 MB
+Modified:       02/12/2026 17:52:50
+Format:         JPEG
+Dimension:      3072x4080
+Make: Nothing
+Model: Nothing Phone (3a)
+DateTime: 2026:12:02 10:29:23
+```
+
+<a id="en-start"></a>
+## Quick start
+
+You need Python 3.10 or later. Download the project:
+
+```bash
+git clone https://github.com/Kenobiiii/Arachnida.git && cd Arachnida
+```
+
+Create a virtual environment and install the dependencies:
+
+```bash
+python3 -m venv venv && source venv/bin/activate
+```
+
+```bash
+pip install requests beautifulsoup4 pillow
+```
+
+Download the images of a website, following its links down to two levels:
+
+```bash
+python3 ex01/spider.py -r -l 2 -p ./images example.com
+```
+
+See the metadata of the test images:
+
+```bash
+python3 ex02/Scorpion.py ex02/Test_images/*
+```
+
+Options of `spider`:
+
+| Option | What it does |
+| --- | --- |
+| `-r` | Follows the links of the page |
+| `-l N` | Maximum depth, only with `-r` (5 by default) |
+| `-p PATH` | Destination folder, created if missing (`./data/` by default) |
+
+If the URL does not start with `http://` or `https://`, `https://` is added. `scorpion` accepts one or more files.
+
+<a id="en-how"></a>
 ## How it works
 
 ### spider
+
+```mermaid
+flowchart LR
+    A[Page queue] --> B[Download the HTML]
+    B --> C[Find images]
+    C --> D[Download the new ones]
+    D --> E[Find links on the same domain]
+    E --> A
+```
 
 `spider` takes a URL and saves every `.jpg`, `.jpeg`, `.png`, `.gif` and `.bmp` image it finds into a folder (`./data/` by default). Without `-r` it only processes the starting page. With `-r` it follows the page's links down to the level set with `-l` (5 by default).
 
@@ -201,6 +317,7 @@ Some decisions I made along the way:
 2. Image data: format, dimensions and colour mode.
 3. Metadata: the fields in `img.info` (except bytes and dictionaries) and the EXIF tags with readable names.
 
+<a id="en-concepts"></a>
 ### New concepts
 
 **HTTP requests and status codes.** An HTTP request returns a code describing the result: 200 is OK, 403 forbidden, 404 not found, 500 server error. `spider` only uses the response when the code is 200. The order of the `except` blocks matters: `Timeout` comes before `ConnectionError` because `ConnectTimeout` inherits from both.
@@ -267,53 +384,4 @@ Arachnida/
 └── ex02/
     ├── Scorpion.py      reads image metadata
     └── Test_images/     one image of each supported format
-```
-
-## Usage
-
-Install the dependencies, ideally inside a virtual environment:
-
-```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install requests beautifulsoup4 pillow
-```
-
-spider:
-
-```bash
-python3 ex01/spider.py [-r] [-l N] [-p PATH] URL
-```
-
-- `-r`: recursive download following links.
-- `-l N`: maximum depth, only with `-r` (5 by default).
-- `-p PATH`: destination folder, created if missing (`./data/` by default).
-
-If the URL doesn't start with `http://` or `https://`, `https://` is added.
-
-```bash
-python3 ex01/spider.py -r -l 2 -p ./images example.com
-```
-
-scorpion:
-
-```bash
-python3 ex02/Scorpion.py ex02/Test_images/*
-```
-
-Trimmed output for the included phone photo:
-
-```
-====== Phone_photo.jpg ======
-Size:           2.66 MB
-Changed:        02/12/2026 17:52:50
-Modified:       02/12/2026 17:52:50
-Accessed:       02/12/2026 17:52:50
-Format:         JPEG
-Dimension:      3072x4080
-Mode:           RGB
-...
-Make: Nothing
-Model: Nothing Phone (3a)
-DateTime: 2026:12:02 10:29:23
 ```
